@@ -1,60 +1,44 @@
 # FreeSilicon Vision
 
-**Permissionless, user-owned silicon — from bare metal to the model.**
+**Permissionless, clean-room open software for non-NVIDIA AI silicon — from bare metal to heterogeneous runtimes.**
 
-Modern mobile and edge chips pack extraordinary compute — Edge TPUs, 128-wide GPUs, and matrix-accelerated ARMv9 CPUs sharing unified high-bandwidth RAM — yet almost all of it sits locked behind closed drivers, allowlisted developer programs, and sandboxed mobile operating systems.
+Modern mobile, robotics, and edge SoCs pack extraordinary compute across GPUs, systolic NPUs/TPUs, and matrix-accelerated ARMv9 CPUs sharing unified high-bandwidth RAM — yet most of that hardware sits locked behind closed vendor drivers, proprietary SDK walls (QNN/QAIRT, vendor `.so` blobs), and siloed single-accelerator runtimes that copy tensors back through the CPU on every handoff.
 
-**FreeSilicon exists to tear down that wall.**
+**FreeSilicon exists to build the open Layer 3 roads that unlock that silicon.**
 
 ---
 
-## Core Thesis: Extreme Co-Design
+## Core Thesis: Zero-Copy Heterogeneous Co-Design
 
-Normal hardware stacks are built in silos: one team builds the chip, another writes the kernel driver, another writes the compiler, and another trains the model. Every handoff adds padding waste, memory copies, and abstraction tax.
+Normal edge stacks treat each accelerator as an island: one closed driver for the GPU, a separate proprietary SDK for the NPU, and a CPU staging loop in between. Every handoff burns milliseconds and memory bandwidth.
 
-**Extreme Co-Design** means designing every layer of the stack together as one unified machine:
+FreeSilicon builds clean-room, **zero-vendor-`.so`** open infrastructure across the full Layer 3 execution stack:
 
 ```text
-Model        (PocketCoder-13B-A3B: domain-pruned 4-bit looped MoE, lossless loop
-              controllers, ~400 MB speculative drafter, 128-aligned shapes, ~7.9 GB)
-   │
-Compiler     (FreeTile for Edge/Cloud TPU  +  FreePVR / Mesa pco for Volcanic GPU)
-   │
-Scheduler    (FreeSched: upfront zero-copy DMA-BUF reconciliation & routing across
-              GPU + TPU + CPU/SME2)
-   │
-OS & Drivers (OmaMobile + mainline Linux: bare-metal Arch ARM + Hyprland, zero walled garden)
-   │
-Silicon      (Unified-RAM mobile & edge hardware you actually own)
+Applications  (llama.cpp / ggml, robotics Vision-Language-Action pipelines, local agents)
+      │
+Scheduler     (FreeSched: C11 zero-copy DMA-BUF / AHardwareBuffer + sync_file orchestration
+               with upfront alignment, tiling, and coherency reconciliation across chips)
+      │
+Accelerators  (Google Tensor: FreeTPU + FreePVR / Mesa Volcanic + ARMv9 SME2
+               Qualcomm Snapdragon: FreeHexagon v73–v85 HVX/HMX + Adreno Vulkan / Turnip)
+      │
+OS & Kernel   (linux-omamobile mainline v7.3 + Omamobile: bare-metal Linux without walled gardens)
+      │
+Silicon       (Unified-RAM mobile, industrial, and robotics hardware you actually own)
 ```
 
-Because every layer is open and clean-room, we can shape the **model** for the **compiler**, negotiate **zero-copy buffer alignment, stride, layout, and non-coherent cache rules before allocation** (`fs_dmabuf_reconcile`), and verify changes in milliseconds before touching physical silicon.
+By negotiating **buffer alignment, hardware tiling layouts (`F16Crouton_TCM`), and fence ownership upfront (`fs_dmabuf_reconcile`)**, accelerators hand tensors directly to one another over unified memory with **`0 B` host copies**:
 
----
-
-## Computer 2: Speed-of-Light Digital Twin Verification
-
-Flashing physical hardware is slow; simulation is instant.
-
-Every FreeSilicon hardware library ships with a deterministic, host-side **Computer 2 Digital Twin** (`freesilicon-twin`, `freetile-twin`, `freepvr-twin`) calibrated against real silicon:
-
-- **Correctness before silicon:** Validates command streams, executes 128-lane shaders, checks SRAM/VMEM fit, and runs **few-layer model divergence tests** (`layers 0..2` + loop entry) to catch bit-level compiler or quantization bugs in milliseconds on a laptop.
-- **Speed-of-Light roofline calibration:** Scores every kernel side-by-side against its **theoretical physics floor** (`sol_floor_us`), **twin prediction** (`twin_pred_us`), and **measured silicon latency** (`measured_hw_us`) — telling engineers instantly whether to optimize the kernel or recalibrate the twin, while doubling as a hardware-grounded RL reward oracle.
-
----
-
-## The Goal: A User-Owned Pocket AI Computer
-
-When you combine mainline Linux (`OmaMobile`), direct open TPU/GPU acceleration (`FreeTPU`, `FreePVR`, `FreeSched`), and a compact **Linux Phone Operator** model (`PocketCoder-13B-A3B`) running inside a lightweight terminal harness:
-
-1. **Full-device agency without walled gardens** — every window, file, audio route, network profile, and tool is a clean Linux interface instead of a gated mobile sandbox.
-2. **Offline-first, low-watt local intelligence** — specialist tool-calling and system automation running locally on unified RAM at edge power budgets, with private context staying on your hardware and seamless escalation to frontier models only when needed.
-3. **Permissionless hardware for every developer** — anyone can build, test, quantize, and run custom models or accelerators directly on silicon they own, with zero vendor allowlists.
+- **Pixel 10 (`DXT-48-1536`)**: Clean-room Mesa PowerVR Vulkan compute + Linux `v7.3` 3-bus memory-fabric OPP reaches **`15.12 t/s`** zero-env `llama.cpp` decode (`0` faults) — outperforming Google's closed stock Android driver (`14.89 t/s`).
+- **Snapdragon 8 Elite Gen 5 (`SM8850`, non-root `uid=2000`)**: Shader-direct `32x32` tiled `Adreno 840 -> Hexagon v81 HMX` over a persistent `AHardwareBuffer` arena cuts DSP data movement **`112x`**, reaching **`1,170 FPS` (`3.88x` faster than Adreno 840 GPU-only)** and **`23.19 TFLOPS`** portable FP16 HMX with zero vendor SDKs.
+- **Qualcomm `IQ-9075` & `Arduino VENTUNO Q`**: Clean-room `Hexagon v73` HMX + `Adreno` Vulkan/Turnip achieves **`163 FPS`** 3-arm heterogeneous VLA (**`2.68x–8.85x`** vs single-chip) and **`11.95 TFLOPS`** Dual-HTP FP16 HMX.
 
 ---
 
 ## Guiding Principles
 
-- **Clean-room & open standards:** Public repositories ship original code, clean-room hardware specifications, frozen C11 ABIs, and offline Digital Twin simulators under permissive open-source licenses.
-- **Upstream first:** Kernel and graphics improvements target mainline Linux (`drm/imagination`) and upstream Mesa (`pvr`, `pco`) directly.
-- **Silicon-verified:** Architecture claims are backed by reproducible host tests, Speed-of-Light Digital Twin receipts, and real hardware proofs.
+- **Clean-room & zero vendor walls:** Public repositories ship strictly original code, clean-room hardware specifications, frozen C11 ABIs (`freesched.h`, `ggml_freesilicon.h`), and offline functional/ABI smoke validators under permissive open-source licenses (Apache-2.0 / GPL-2.0 for Linux kernel). Zero proprietary binaries or vendor SDK `.so` dependencies.
+- **Ship working roads now; stay upstream-ready:** We do not block working drivers, compilers, or `llama.cpp`/VLA runtimes on external merge queues. We ship standalone working repositories that stay cleanly structured for upstream Mesa (`pvr`/`pco`/`csbgen`), Linux (`drm/imagination`), and OEM adoption.
+- **Silicon-verified receipts:** Every headline claim is backed by reproducible host tests, offline ABI/smoke validators, and committed released-chip hardware proofs (`proof/` and `twin/receipts/`).
+- **Non-root & Linux-native paths:** Where hardware allows, runtimes target both unprivileged stock Android (`uid=2000`, SELinux Enforcing) and mainline Linux (`Omamobile` / Ubuntu ARM64) so developers and robotics teams can deploy immediately.
