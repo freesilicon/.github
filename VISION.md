@@ -23,7 +23,7 @@ Scheduler     (FreeSched: C11 zero-copy DMA-BUF / AHardwareBuffer + sync_file or
 Accelerators  (Google Tensor: FreeTPU + FreePVR / Mesa Volcanic + ARMv9 SME2
                Qualcomm Snapdragon: FreeHexagon v73–v85 HVX/HMX + Adreno Vulkan / Turnip)
       │
-OS & Kernel   (linux-omamobile mainline v7.3 + Omamobile: bare-metal Linux without walled gardens)
+Kernel        (freesilicon/linux mainline v7.3: distro-agnostic clean-room SoC enablement + DKMS/DTBO)
       │
 Silicon       (Unified-RAM mobile, industrial, and robotics hardware you actually own)
 ```
@@ -42,4 +42,4 @@ By negotiating **buffer alignment, hardware tiling layouts (`F16Crouton_TCM`), a
 - **Ship working roads now; stay upstream-ready:** We do not block working drivers, compilers, or `llama.cpp`/VLA runtimes on external merge queues. We ship standalone working repositories that stay cleanly structured for upstream Mesa (`pvr`/`pco`/`csbgen`), Linux (`drm/imagination`), and OEM adoption.
 - **Silicon-verified receipts:** Every headline claim is backed by reproducible host tests, offline ABI/smoke validators, and committed released-chip hardware proofs (`proof/` and `twin/receipts/`).
 - **Serving roofline & KV-cache economics:** Under synthetic simulator assumptions for multi-turn agentic workloads (`10:1–50:1` input:output ratio, `85–97%` prefix overlap), `freesilicon-twin` models the cell-level KV-cache hit-rate roofline (`routing`, `eviction`, `alignment`, `cell_spill`, and `client_prefix_mutation` with `divergence_block_offset` prefix-break attribution) alongside SoC compute/DRAM/thermal envelopes to estimate avoidable prefill re-computation offline before deploying runtime scheduling on `FreeSched` and `FreeTPU`. Cloud TPU serving (where proposed SparseCore paged-KV compute/gather offload applies to `v5p`/`v6e`/`tpu7x` — not `v5e` — ICI stays intra-slice, and Spot preemption failover evacuates best-effort over host NICs/DRAM with fenced epoch IDs and cold-prefill fallback) remains **Target Architecture (Gated)** pending silicon-verified benchmark receipts.
-- **Non-root & Linux-native paths:** Where hardware allows, runtimes target both unprivileged stock Android (`uid=2000`, SELinux Enforcing) and mainline Linux (`Omamobile` / Ubuntu ARM64) so developers and robotics teams can deploy immediately.
+- **Non-root & Linux-native paths:** Where hardware allows, runtimes target both unprivileged stock Android (`uid=2000`, SELinux Enforcing) and mainline Linux (`Ubuntu` / `Debian` / `Arch` / `Yocto ARM64`) so developers and robotics teams can deploy immediately.
