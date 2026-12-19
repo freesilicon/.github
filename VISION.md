@@ -1,42 +1,42 @@
 # FreeSilicon Vision
 
-**Permissionless, clean-room open software for non-NVIDIA AI and graphics silicon — from bare metal to heterogeneous runtimes.**
+**Clean-room open drivers, compilers, and zero-copy runtimes for non-NVIDIA mobile, edge, and robotics silicon.**
 
-Modern mobile, edge, robotics, and cloud hardware packs extraordinary compute across GPUs, systolic NPUs/TPUs, and matrix-accelerated CPUs sharing high-bandwidth memory — yet most of that silicon sits behind closed vendor drivers, proprietary SDK walls, and siloed runtimes that copy tensors through host memory on every handoff.
+Modern mobile, edge, and robotics SoCs combine capable GPUs, systolic NPUs/TPUs, and matrix-accelerated CPUs over shared memory. In practice, that hardware stays locked behind closed vendor drivers, proprietary SDKs, and single-accelerator runtimes that bounce tensors through host CPU copies on every handoff.
 
-**FreeSilicon exists to build the open Layer 3 roads that unlock hardware you actually own.**
+**FreeSilicon builds the open execution stack that lets developers run directly on unrooted consumer and OEM hardware — with zero vendor `.so` blobs.**
 
 ---
 
 ## Core Thesis: Zero-Copy Heterogeneous Co-Design
 
-Conventional stacks treat each accelerator as an island: one closed driver for the GPU, a separate proprietary SDK for the NPU or TPU, and a CPU staging loop in between. Every handoff wastes latency, bandwidth, and power.
+Closed stacks isolate each accelerator behind its own proprietary runtime and memory allocator. Every handoff between GPU, NPU/TPU, and CPU pays extra copies, latency, and power.
 
-FreeSilicon builds clean-room, **zero-vendor-`.so`** open infrastructure across the full execution stack:
+FreeSilicon builds clean-room, **zero-vendor-`.so`** infrastructure from the kernel boundary to heterogeneous scheduling:
 
 ```text
-Applications  (Inference engines, robotics VLA pipelines, Vulkan compute & 3D, local agents)
+Applications    Inference engines, robotics VLA pipelines, Vulkan compute & 3D, local agents
       │
-Scheduler     (FreeSched: C11 zero-copy DMA-BUF / AHardwareBuffer + sync_file orchestration
-               with upfront alignment, tiling, and coherency reconciliation across engines)
+Scheduler       Zero-copy DMA-BUF / AHardwareBuffer + sync_file orchestration
+                with upfront alignment, tiling, and coherency reconciliation
       │
-Accelerators  (Clean-room GPU drivers & ISA specs, bare-metal NPU/TPU runtimes & compilers,
-               and matrix-accelerated CPU kernels)
+Accelerators    Clean-room GPU drivers & ISA specs · bare-metal NPU/TPU runtimes & compilers
+                · matrix-accelerated CPU kernels
       │
-Kernel        (freesilicon/linux: distro-agnostic mainline Linux enablement)
+Kernel          Distro-agnostic mainline Linux SoC enablement & memory-fabric control
       │
-Silicon       (Mobile, edge, robotics, and cloud hardware you actually own)
+Silicon         Mobile, edge, and robotics hardware with shared unified memory
 ```
 
-By negotiating buffer alignment, hardware tiling layouts, and fence ownership upfront, accelerators pass tensors directly across unified memory without host copies.
+By reconciling buffer alignment, hardware tiling layouts, and fence ownership before dispatch, accelerators exchange tensors directly over unified memory without host copies.
 
-For currently supported silicon, repositories, and measured hardware milestones, see [profile/README.md](profile/README.md) and each repository's proof packets. Keeping those living records separate lets this vision stay durable as new targets, contributors, and users arrive.
+For current hardware targets, active repositories, and measured silicon receipts, see [profile/README.md](profile/README.md) and each repository's proof packets.
 
 ---
 
 ## Guiding Principles
 
-- **Clean-room & zero vendor walls:** Public repositories ship strictly original code, clean-room hardware specifications, frozen C11 ABIs, and offline validators under permissive open-source licenses (Apache-2.0 / MIT, and GPL-2.0 for Linux kernel work) — zero proprietary blobs or vendor SDK `.so` runtime dependencies.
-- **Ship working roads now; stay upstream-ready:** We do not block working drivers, compilers, or heterogeneous runtimes on external merge queues. Repositories ship standalone today while staying cleanly structured for upstream graphics, kernel, inference-engine, and OEM adoption.
-- **Silicon-verified receipts over claims:** Every performance or correctness claim is backed by reproducible host tests, offline validators, and committed hardware proofs. Offline roofline or simulation modeling stays clearly labeled as modeling until verified on physical silicon.
-- **Unprivileged & distro-agnostic paths:** Where hardware allows, runtimes target unprivileged userspace alongside distro-agnostic mainline Linux so developers, researchers, and robotics teams can run on standard systems without walled gardens.
+- **Clean-room & zero vendor walls:** Public repositories ship original code, clean-room hardware specifications, frozen C11 ABIs, and offline validators under permissive open-source licenses (`Apache-2.0` / `MIT`, and `GPL-2.0` for Linux kernel work) — zero proprietary blobs or vendor SDK runtime dependencies.
+- **Unrooted consumer & OEM deployment:** Where hardware permits, userspace drivers and runtimes run directly on unrooted stock devices alongside distro-agnostic mainline Linux, without requiring locked vendor toolchains or custom system partitions.
+- **Ship working drivers now; stay upstream-ready:** Working drivers, compilers, and schedulers ship standalone today while staying cleanly structured for upstream graphics, kernel, inference-engine, and OEM adoption.
+- **Silicon-verified receipts over claims:** Every performance or correctness claim is backed by reproducible host tests, offline validators, and committed hardware proofs on physical silicon. Any roofline or simulation estimate stays explicitly labeled as modeling until measured on hardware.
